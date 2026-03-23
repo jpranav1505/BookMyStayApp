@@ -1,15 +1,16 @@
 /**
  * Hotel Booking Application
- * Use Case 4 - Search available rooms without modifying state
+ * Use Case 5 - Booking Request Queue (FIFO)
  *
  * @author Pranav
- * @version 4.0
+ * @version 5.0
  */
 
-import java.util.HashMap;
+import java.util.*;
 
 
-// ---------- Room Abstract Class ----------
+// ---------- Room ----------
+
 abstract class Room {
 
     private int beds;
@@ -24,20 +25,12 @@ abstract class Room {
 
     public abstract String getRoomType();
 
-    public double getPrice() {
-        return price;
-    }
-
     public void displayRoom() {
-        System.out.println("Type: " + getRoomType());
-        System.out.println("Beds: " + beds);
-        System.out.println("Size: " + size);
-        System.out.println("Price: " + price);
+        System.out.println(getRoomType() +
+                " Price: " + price);
     }
 }
 
-
-// ---------- Room Types ----------
 
 class SingleRoom extends Room {
     public SingleRoom() {
@@ -82,51 +75,73 @@ class RoomInventory {
 
         availability.put("Single", 5);
         availability.put("Double", 3);
-        availability.put("Suite", 0); // example unavailable
+        availability.put("Suite", 2);
     }
 
     public int getAvailability(String type) {
         return availability.get(type);
     }
+}
 
-    public HashMap<String, Integer> getAll() {
-        return availability;
+
+// ---------- Reservation ----------
+
+class Reservation {
+
+    private String guestName;
+    private String roomType;
+
+    public Reservation(String guestName,
+                       String roomType) {
+
+        this.guestName = guestName;
+        this.roomType = roomType;
+    }
+
+    public String getGuestName() {
+        return guestName;
+    }
+
+    public String getRoomType() {
+        return roomType;
+    }
+
+    public void display() {
+        System.out.println(
+                guestName + " requested " + roomType
+        );
     }
 }
 
 
-// ---------- Search Service ----------
+// ---------- Booking Queue ----------
 
-class SearchService {
+class BookingQueue {
 
-    private RoomInventory inventory;
+    private Queue<Reservation> queue;
 
-    public SearchService(RoomInventory inventory) {
-        this.inventory = inventory;
+    public BookingQueue() {
+        queue = new LinkedList<>();
     }
 
-    public void searchAvailableRooms() {
+    // add request
+    public void addRequest(Reservation r) {
 
-        System.out.println("\nAvailable Rooms\n");
+        queue.add(r);
 
-        Room[] rooms = {
-                new SingleRoom(),
-                new DoubleRoom(),
-                new SuiteRoom()
-        };
+        System.out.println(
+                "Added to queue: "
+                        + r.getGuestName()
+        );
+    }
 
-        for (Room r : rooms) {
+    // show queue
+    public void showQueue() {
 
-            int count =
-                    inventory.getAvailability(r.getRoomType());
+        System.out.println("\nQueue Status");
 
-            // defensive check
-            if (count > 0) {
-
-                r.displayRoom();
-                System.out.println("Available: " + count);
-                System.out.println();
-            }
+        for (Reservation r : queue) {
+            r.display();
         }
     }
 }
@@ -141,12 +156,37 @@ public class HotelBookingApp {
         RoomInventory inventory =
                 new RoomInventory();
 
-        SearchService search =
-                new SearchService(inventory);
+        BookingQueue queue =
+                new BookingQueue();
 
-        search.searchAvailableRooms();
+        // requests (no allocation yet)
 
-        // inventory not modified
-        System.out.println("Search finished.");
+        Reservation r1 =
+                new Reservation(
+                        "Pranav",
+                        "Single"
+                );
+
+        Reservation r2 =
+                new Reservation(
+                        "Rahul",
+                        "Suite"
+                );
+
+        Reservation r3 =
+                new Reservation(
+                        "Anu",
+                        "Double"
+                );
+
+        queue.addRequest(r1);
+        queue.addRequest(r2);
+        queue.addRequest(r3);
+
+        queue.showQueue();
+
+        System.out.println(
+                "\nRequests waiting for processing..."
+        );
     }
 }
