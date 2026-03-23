@@ -1,9 +1,9 @@
 /**
  * Hotel Booking Application
- * Demonstrates centralized inventory using HashMap
+ * Use Case 4 - Search available rooms without modifying state
  *
  * @author Pranav
- * @version 3.0
+ * @version 4.0
  */
 
 import java.util.HashMap;
@@ -24,6 +24,10 @@ abstract class Room {
 
     public abstract String getRoomType();
 
+    public double getPrice() {
+        return price;
+    }
+
     public void displayRoom() {
         System.out.println("Type: " + getRoomType());
         System.out.println("Beds: " + beds);
@@ -36,7 +40,6 @@ abstract class Room {
 // ---------- Room Types ----------
 
 class SingleRoom extends Room {
-
     public SingleRoom() {
         super(1, 200, 1000);
     }
@@ -47,7 +50,6 @@ class SingleRoom extends Room {
 }
 
 class DoubleRoom extends Room {
-
     public DoubleRoom() {
         super(2, 350, 2000);
     }
@@ -58,7 +60,6 @@ class DoubleRoom extends Room {
 }
 
 class SuiteRoom extends Room {
-
     public SuiteRoom() {
         super(3, 500, 5000);
     }
@@ -69,73 +70,83 @@ class SuiteRoom extends Room {
 }
 
 
-// ---------- Inventory Class ----------
+// ---------- Inventory ----------
 
 class RoomInventory {
 
     private HashMap<String, Integer> availability;
 
-    // constructor
     public RoomInventory() {
 
         availability = new HashMap<>();
 
         availability.put("Single", 5);
         availability.put("Double", 3);
-        availability.put("Suite", 2);
+        availability.put("Suite", 0); // example unavailable
     }
 
-    // get availability
     public int getAvailability(String type) {
         return availability.get(type);
     }
 
-    // update availability
-    public void updateAvailability(String type, int count) {
-        availability.put(type, count);
+    public HashMap<String, Integer> getAll() {
+        return availability;
+    }
+}
+
+
+// ---------- Search Service ----------
+
+class SearchService {
+
+    private RoomInventory inventory;
+
+    public SearchService(RoomInventory inventory) {
+        this.inventory = inventory;
     }
 
-    // display inventory
-    public void displayInventory() {
+    public void searchAvailableRooms() {
 
-        System.out.println("\nInventory Status");
+        System.out.println("\nAvailable Rooms\n");
 
-        for (String key : availability.keySet()) {
-            System.out.println(key + " Rooms Available: " + availability.get(key));
+        Room[] rooms = {
+                new SingleRoom(),
+                new DoubleRoom(),
+                new SuiteRoom()
+        };
+
+        for (Room r : rooms) {
+
+            int count =
+                    inventory.getAvailability(r.getRoomType());
+
+            // defensive check
+            if (count > 0) {
+
+                r.displayRoom();
+                System.out.println("Available: " + count);
+                System.out.println();
+            }
         }
     }
 }
 
 
-// ---------- Main App ----------
+// ---------- Main ----------
 
 public class HotelBookingApp {
 
     public static void main(String[] args) {
 
-        Room r1 = new SingleRoom();
-        Room r2 = new DoubleRoom();
-        Room r3 = new SuiteRoom();
+        RoomInventory inventory =
+                new RoomInventory();
 
-        RoomInventory inventory = new RoomInventory();
+        SearchService search =
+                new SearchService(inventory);
 
-        System.out.println("Room Details\n");
-        displayRoom();
-        System.out.println("Available: " +
-                inventory.getAvailability(r1.getRoomType()));
-        System.out.println();
+        search.searchAvailableRooms();
 
-        r2.displayRoom();
-        System.out.println("Available: " +
-                inventory.getAvailability(r2.getRoomType()));
-        System.out.println();
-
-        r3.displayRoom();
-        System.out.println("Available: " +
-                inventory.getAvailability(r3.getRoomType()));
-
-        inventory.displayInventory();
-
+        // inventory not modified
+        System.out.println("Search finished.");
     }
 }
-        r1.
