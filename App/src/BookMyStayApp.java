@@ -1,11 +1,15 @@
 /**
  * Hotel Booking Application
- * Demonstrates abstraction, inheritance, and polymorphism
+ * Demonstrates centralized inventory using HashMap
  *
  * @author Pranav
- * @version 2.0
+ * @version 3.0
  */
 
+import java.util.HashMap;
+
+
+// ---------- Room Abstract Class ----------
 abstract class Room {
 
     private int beds;
@@ -16,18 +20,6 @@ abstract class Room {
         this.beds = beds;
         this.size = size;
         this.price = price;
-    }
-
-    public int getBeds() {
-        return beds;
-    }
-
-    public double getSize() {
-        return size;
-    }
-
-    public double getPrice() {
-        return price;
     }
 
     public abstract String getRoomType();
@@ -41,7 +33,8 @@ abstract class Room {
 }
 
 
-// Single Room
+// ---------- Room Types ----------
+
 class SingleRoom extends Room {
 
     public SingleRoom() {
@@ -49,12 +42,10 @@ class SingleRoom extends Room {
     }
 
     public String getRoomType() {
-        return "Single Room";
+        return "Single";
     }
 }
 
-
-// Double Room
 class DoubleRoom extends Room {
 
     public DoubleRoom() {
@@ -62,12 +53,10 @@ class DoubleRoom extends Room {
     }
 
     public String getRoomType() {
-        return "Double Room";
+        return "Double";
     }
 }
 
-
-// Suite Room
 class SuiteRoom extends Room {
 
     public SuiteRoom() {
@@ -75,39 +64,78 @@ class SuiteRoom extends Room {
     }
 
     public String getRoomType() {
-        return "Suite Room";
+        return "Suite";
     }
 }
 
 
+// ---------- Inventory Class ----------
+
+class RoomInventory {
+
+    private HashMap<String, Integer> availability;
+
+    // constructor
+    public RoomInventory() {
+
+        availability = new HashMap<>();
+
+        availability.put("Single", 5);
+        availability.put("Double", 3);
+        availability.put("Suite", 2);
+    }
+
+    // get availability
+    public int getAvailability(String type) {
+        return availability.get(type);
+    }
+
+    // update availability
+    public void updateAvailability(String type, int count) {
+        availability.put(type, count);
+    }
+
+    // display inventory
+    public void displayInventory() {
+
+        System.out.println("\nInventory Status");
+
+        for (String key : availability.keySet()) {
+            System.out.println(key + " Rooms Available: " + availability.get(key));
+        }
+    }
+}
+
+
+// ---------- Main App ----------
 
 public class HotelBookingApp {
 
     public static void main(String[] args) {
 
-        // Availability variables
-        int singleAvailable = 5;
-        int doubleAvailable = 3;
-        int suiteAvailable = 2;
-
-        // Polymorphism
         Room r1 = new SingleRoom();
         Room r2 = new DoubleRoom();
         Room r3 = new SuiteRoom();
 
-        System.out.println("Room Details\n");
+        RoomInventory inventory = new RoomInventory();
 
-        r1.displayRoom();
-        System.out.println("Available: " + singleAvailable);
+        System.out.println("Room Details\n");
+        displayRoom();
+        System.out.println("Available: " +
+                inventory.getAvailability(r1.getRoomType()));
         System.out.println();
 
         r2.displayRoom();
-        System.out.println("Available: " + doubleAvailable);
+        System.out.println("Available: " +
+                inventory.getAvailability(r2.getRoomType()));
         System.out.println();
 
         r3.displayRoom();
-        System.out.println("Available: " + suiteAvailable);
+        System.out.println("Available: " +
+                inventory.getAvailability(r3.getRoomType()));
 
-        System.out.println("\nApplication Finished");
+        inventory.displayInventory();
+
     }
 }
+        r1.
