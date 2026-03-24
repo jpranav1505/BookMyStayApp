@@ -1,101 +1,24 @@
 /**
- * Hotel Booking Application
- * Use Case 5 - Booking Request Queue (FIFO)
+ * UC6 - Reservation Confirmation & Room Allocation
+ * Ensures safe allocation without double booking
  *
  * @author Pranav
- * @version 5.0
+ * @version 6.0
  */
 
 import java.util.*;
 
 
-// ---------- Room ----------
-
-abstract class Room {
-
-    private int beds;
-    private double size;
-    private double price;
-
-    public Room(int beds, double size, double price) {
-        this.beds = beds;
-        this.size = size;
-        this.price = price;
-    }
-
-    public abstract String getRoomType();
-
-    public void displayRoom() {
-        System.out.println(getRoomType() +
-                " Price: " + price);
-    }
-}
-
-
-class SingleRoom extends Room {
-    public SingleRoom() {
-        super(1, 200, 1000);
-    }
-
-    public String getRoomType() {
-        return "Single";
-    }
-}
-
-class DoubleRoom extends Room {
-    public DoubleRoom() {
-        super(2, 350, 2000);
-    }
-
-    public String getRoomType() {
-        return "Double";
-    }
-}
-
-class SuiteRoom extends Room {
-    public SuiteRoom() {
-        super(3, 500, 5000);
-    }
-
-    public String getRoomType() {
-        return "Suite";
-    }
-}
-
-
-// ---------- Inventory ----------
-
-class RoomInventory {
-
-    private HashMap<String, Integer> availability;
-
-    public RoomInventory() {
-
-        availability = new HashMap<>();
-
-        availability.put("Single", 5);
-        availability.put("Double", 3);
-        availability.put("Suite", 2);
-    }
-
-    public int getAvailability(String type) {
-        return availability.get(type);
-    }
-}
-
-
-// ---------- Reservation ----------
+// ---------------- Reservation ----------------
 
 class Reservation {
 
     private String guestName;
     private String roomType;
 
-    public Reservation(String guestName,
-                       String roomType) {
-
-        this.guestName = guestName;
-        this.roomType = roomType;
+    public Reservation(String g, String r) {
+        guestName = g;
+        roomType = r;
     }
 
     public String getGuestName() {
@@ -105,16 +28,10 @@ class Reservation {
     public String getRoomType() {
         return roomType;
     }
-
-    public void display() {
-        System.out.println(
-                guestName + " requested " + roomType
-        );
-    }
 }
 
 
-// ---------- Booking Queue ----------
+// ---------------- Queue ----------------
 
 class BookingQueue {
 
@@ -124,30 +41,168 @@ class BookingQueue {
         queue = new LinkedList<>();
     }
 
-    // add request
     public void addRequest(Reservation r) {
-
         queue.add(r);
-
-        System.out.println(
-                "Added to queue: "
-                        + r.getGuestName()
-        );
     }
 
-    // show queue
-    public void showQueue() {
+    public Reservation nextRequest() {
+        return queue.poll();
+    }
 
-        System.out.println("\nQueue Status");
+    public boolean isEmpty() {
+        return queue.isEmpty();
+    }
+}
 
-        for (Reservation r : queue) {
-            r.display();
+
+// ---------------- Inventory Service ----------------
+
+class RoomInventory {
+
+    private HashMap<String, Integer> availability;
+
+    public RoomInventory() {
+
+        availability = new HashMap<>();
+
+        availability.put("Single", 2);
+        availability.put("Double", 1);
+        availability.put("Suite", 1);
+    }
+
+    public int getAvailability(String type) {
+        return availability.get(type);
+    }
+
+    public void decrease(String type) {
+
+        int count = availability.get(type);
+
+        availability.put(type, count - 1);
+    }
+
+    public void showInventory() {
+
+        System.out.println("\nInventory");
+
+        for (String k : availability.keySet()) {
+
+            System.out.println(
+                    k + " = " + availability.get(k)
+            );
         }
     }
 }
 
 
-// ---------- Main ----------
+// ---------------- Booking Service ----------------
+
+class BookingService {
+
+    private RoomInventory inventory;
+
+    // Map room type -> assigned IDs
+    private HashMap<String, Set<String>> allocatedRooms;
+
+    // all used IDs
+    private Set<String> usedIDs;
+
+    private int counter = 1;
+
+    public BookingService(RoomInventory inv) {
+
+        inventory = inv;
+
+        allocatedRooms = new HashMap<>();
+
+        allocatedRooms.put("Single", new HashSet<>());
+        allocatedRooms.put("Double", new HashSet<>());
+        allocatedRooms.put("Suite", new HashSet<>());
+
+        usedIDs = new HashSet<>();
+    }
+
+
+    public void processQueue(BookingQueue queue) {
+
+        while (!queue.isEmpty()) {
+
+            Reservation r = queue.nextRequest();
+
+            String type = r.getRoomType();
+
+            System.out.println(
+                    "\nProcessing "
+                            + r.getGuestName()
+            );
+
+            int available =
+                    inventory.getAvailability(type);
+
+            // check availability
+            if (available > 0) {
+
+                String id =
+                        generateRoomID(type);
+
+                // record id
+                allocatedRooms
+                        .get(type)
+                        .add(id);
+
+                usedIDs.add(id);
+
+                // update inventory
+                inventory.decrease(type);
+
+                System.out.println(
+                        "Confirmed "
+                                + type
+                                + " Room ID="
+                                + id
+                );
+
+            } else {
+
+                System.out.println(
+                        "No room available for "
+                                + type
+                );
+            }
+        }
+    }
+
+
+    private String generateRoomID(String type) {
+
+        String id;
+
+        do {
+            id = type + "-" + counter++;
+        }
+        while (usedIDs.contains(id));
+
+        return id;
+    }
+
+
+    public void showAllocations() {
+
+        System.out.println("\nAllocated Rooms");
+
+        for (String t :
+                allocatedRooms.keySet()) {
+
+            System.out.println(
+                    t + " -> "
+                            + allocatedRooms.get(t)
+            );
+        }
+    }
+}
+
+
+// ---------------- Main ----------------
 
 public class HotelBookingApp {
 
@@ -159,34 +214,38 @@ public class HotelBookingApp {
         BookingQueue queue =
                 new BookingQueue();
 
-        // requests (no allocation yet)
-
-        Reservation r1 =
+        queue.addRequest(
                 new Reservation(
                         "Pranav",
                         "Single"
-                );
+                ));
 
-        Reservation r2 =
+        queue.addRequest(
                 new Reservation(
                         "Rahul",
-                        "Suite"
-                );
+                        "Single"
+                ));
 
-        Reservation r3 =
+        queue.addRequest(
                 new Reservation(
                         "Anu",
-                        "Double"
-                );
+                        "Single"
+                ));
 
-        queue.addRequest(r1);
-        queue.addRequest(r2);
-        queue.addRequest(r3);
+        queue.addRequest(
+                new Reservation(
+                        "Kiran",
+                        "Suite"
+                ));
 
-        queue.showQueue();
 
-        System.out.println(
-                "\nRequests waiting for processing..."
-        );
+        BookingService service =
+                new BookingService(inventory);
+
+        service.processQueue(queue);
+
+        inventory.showInventory();
+
+        service.showAllocations();
     }
 }
