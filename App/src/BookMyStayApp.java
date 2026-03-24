@@ -1,47 +1,37 @@
 /**
- * UC9 - Error Handling & Validation
- * Uses validation + custom exception
+ * UC10 - Booking Cancellation & Inventory Rollback
+ * Uses Stack for rollback
  *
  * @author Pranav
- * @version 9.0
+ * @version 10.0
  */
 
 import java.util.*;
 
 
-// ---------------- Custom Exception ----------------
-
-class InvalidBookingException extends Exception {
-
-    public InvalidBookingException(String msg) {
-        super(msg);
-    }
-}
-
-
-// ---------------- Reservation ----------------
+// ---------- Reservation ----------
 
 class Reservation {
 
-    private String guest;
-    private String roomType;
+    private String id;
+    private String type;
 
-    public Reservation(String g, String r) {
-        guest = g;
-        roomType = r;
+    public Reservation(String i, String t) {
+        id = i;
+        type = t;
     }
 
-    public String getGuest() {
-        return guest;
+    public String getId() {
+        return id;
     }
 
-    public String getRoomType() {
-        return roomType;
+    public String getType() {
+        return type;
     }
 }
 
 
-// ---------------- Inventory ----------------
+// ---------- Inventory ----------
 
 class RoomInventory {
 
@@ -51,34 +41,17 @@ class RoomInventory {
 
         map = new HashMap<>();
 
-        map.put("Single", 2);
+        map.put("Single", 1);
         map.put("Double", 1);
         map.put("Suite", 1);
     }
 
-    public boolean isValidType(String type) {
-
-        return map.containsKey(type);
+    public void decrease(String type) {
+        map.put(type, map.get(type) - 1);
     }
 
-    public int get(String type) {
-
-        return map.get(type);
-    }
-
-    public void decrease(String type)
-            throws InvalidBookingException {
-
-        int count = map.get(type);
-
-        if (count <= 0) {
-
-            throw new InvalidBookingException(
-                    "No rooms available for " + type
-            );
-        }
-
-        map.put(type, count - 1);
+    public void increase(String type) {
+        map.put(type, map.get(type) + 1);
     }
 
     public void show() {
@@ -86,7 +59,6 @@ class RoomInventory {
         System.out.println("\nInventory");
 
         for (String k : map.keySet()) {
-
             System.out.println(
                     k + " = " + map.get(k)
             );
@@ -95,83 +67,104 @@ class RoomInventory {
 }
 
 
-// ---------------- Validator ----------------
+// ---------- Booking History ----------
 
-class BookingValidator {
+class BookingHistory {
 
-    public static void validate(
-            Reservation r,
-            RoomInventory inv)
-            throws InvalidBookingException {
+    private HashMap<String, Reservation> history;
 
-        String type = r.getRoomType();
+    public BookingHistory() {
+        history = new HashMap<>();
+    }
 
-        // check type
-        if (!inv.isValidType(type)) {
+    public void add(Reservation r) {
+        history.put(r.getId(), r);
+    }
 
-            throw new InvalidBookingException(
-                    "Invalid room type: " + type
-            );
-        }
+    public boolean exists(String id) {
+        return history.containsKey(id);
+    }
 
-        // check availability
-        if (inv.get(type) <= 0) {
+    public Reservation get(String id) {
+        return history.get(id);
+    }
 
-            throw new InvalidBookingException(
-                    "Room not available: " + type
-            );
-        }
+    public void remove(String id) {
+        history.remove(id);
     }
 }
 
 
-// ---------------- Booking Service ----------------
+// ---------- Cancellation Service ----------
 
-class BookingService {
+class CancellationService {
 
     private RoomInventory inventory;
 
-    public BookingService(
-            RoomInventory inv) {
+    private BookingHistory history;
+
+    private Stack<String> rollbackStack;
+
+    public CancellationService(
+            RoomInventory inv,
+            BookingHistory hist) {
 
         inventory = inv;
+        history = hist;
+
+        rollbackStack = new Stack<>();
     }
 
-    public void book(
-            Reservation r) {
 
-        try {
+    public void cancel(String id) {
 
-            // validate first (fail-fast)
-            BookingValidator.validate(
-                    r,
-                    inventory
-            );
-
-            // update inventory
-            inventory.decrease(
-                    r.getRoomType()
-            );
+        // validate
+        if (!history.exists(id)) {
 
             System.out.println(
-                    "Booking confirmed for "
-                            + r.getGuest()
-                            + " -> "
-                            + r.getRoomType()
+                    "Cancel failed: not found "
+                            + id
             );
+            return;
+        }
 
-        } catch (InvalidBookingException e) {
+        Reservation r =
+                history.get(id);
 
-            System.out.println(
-                    "Booking failed: "
-                            + e.getMessage()
-            );
+        String type =
+                r.getType();
+
+        // push to stack
+        rollbackStack.push(id);
+
+        // restore inventory
+        inventory.increase(type);
+
+        // remove from history
+        history.remove(id);
+
+        System.out.println(
+                "Cancelled "
+                        + id
+        );
+    }
+
+
+    public void showRollback() {
+
+        System.out.println(
+                "\nRollback Stack"
+        );
+
+        for (String s : rollbackStack) {
+
+            System.out.println(s);
         }
     }
 }
 
 
-// ---------------- Main ----------------
+// ---------- Main ----------
 
 public class HotelBookingApp {
 
@@ -180,42 +173,48 @@ public class HotelBookingApp {
         RoomInventory inventory =
                 new RoomInventory();
 
-        BookingService service =
-                new BookingService(
-                        inventory
-                );
+        BookingHistory history =
+                new BookingHistory();
 
 
         Reservation r1 =
                 new Reservation(
-                        "Pranav",
+                        "Single-1",
                         "Single"
                 );
 
         Reservation r2 =
                 new Reservation(
-                        "Rahul",
+                        "Suite-2",
                         "Suite"
                 );
 
-        Reservation r3 =
-                new Reservation(
-                        "Anu",
-                        "Suite"
+
+        // simulate confirmed bookings
+
+        history.add(r1);
+        history.add(r2);
+
+        inventory.decrease("Single");
+        inventory.decrease("Suite");
+
+
+        CancellationService cancel =
+                new CancellationService(
+                        inventory,
+                        history
                 );
 
-        Reservation r4 =
-                new Reservation(
-                        "Kiran",
-                        "Luxury" // invalid
-                );
 
+        cancel.cancel("Single-1");
 
-        service.book(r1);
-        service.book(r2);
-        service.book(r3);
-        service.book(r4);
+        cancel.cancel("Single-1"); // invalid
+
+        cancel.cancel("Suite-2");
+
 
         inventory.show();
+
+        cancel.showRollback();
     }
 }
